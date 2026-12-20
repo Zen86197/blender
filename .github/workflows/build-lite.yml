@@ -1,0 +1,96 @@
+# Rakit Blender Android config lite di GitHub Actions.
+# Target commit: .github/workflows/build-lite.yml di Zen86197/blender (branch android).
+# Acuan: build_files/android/BUILDING.md di repo yang sama.
+# Tes rakit pertama: tanpa patch overlay, tanpa bundel addon Live.
+name: Build Blender Android lite
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-lite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      ANDROID_NDK_VERSION: 30.0.14904198-beta1
+      VULKAN_HEADERS_VERSION: 1.4.341
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - name: Bebaskan disk runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          sudo docker image prune --all --force || true
+          df -h /
+      - name: Checkout branch android
+        uses: actions/checkout@v4
+        with:
+          ref: android
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Pasang alat host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-14 g++-14 cmake ninja-build patchelf zip unzip git-lfs ccache
+          gcc-14 --version | head -1
+          cmake --version | head -1
+          ccache --version | head -1
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK + NDK r30 beta1
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${ANDROID_NDK_VERSION}" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          ls "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-lite-${{ github.sha }}
+          restore-keys: |
+            ccache-lite-
+      - name: Ambil LFS + submodule prebuilt
+        run: |
+          git config lfs.url https://projects.blender.org/blender/blender.git/info/lfs
+          git config --local credential.https://projects.blender.org.helper '!f() { echo username=; echo password=; }; f'
+          git lfs install --local
+          git lfs pull
+          git -c submodule.lib/linux_x64.update=checkout submodule update --init lib/linux_x64
+          git submodule update --init lib/android_arm64
+          du -sh lib/linux_x64 lib/android_arm64
+          df -h /
+      - name: Vulkan-Headers 1.4.341
+        run: |
+          curl -fL -o /tmp/vh.tar.gz "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v${VULKAN_HEADERS_VERSION}.tar.gz"
+          tar -xzf /tmp/vh.tar.gz -C /tmp
+          mkdir -p ../blender_build_android/lib/vulkan_headers
+          cp -R "/tmp/Vulkan-Headers-${VULKAN_HEADERS_VERSION}/include" ../blender_build_android/lib/vulkan_headers/include
+      - name: Rakit lite
+        run: |
+          ccache --max-size=8G
+          python3 build_files/android/build.py lite
+          ccache --show-stats || true
+          df -h /
+      - name: SHA-256 APK
+        run: |
+          cd ../blender_build_android/android_apk_stage_lite
+          ls -lh blender-lite.apk
+          sha256sum blender-lite.apk | tee blender-lite.apk.sha256
+      - name: Upload artifact APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-apk
+          path: |
+            ${{ github.workspace }}/../blender_build_android/android_apk_stage_lite/blender-lite.apk
+            ${{ github.workspace }}/../blender_build_android/android_apk_stage_lite/blender-lite.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
