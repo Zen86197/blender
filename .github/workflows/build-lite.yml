@@ -106,12 +106,13 @@ jobs:
           ls -lh blender-lite.apk
           sha256sum blender-lite.apk | tee blender-lite.apk.sha256
           cp blender-lite.apk blender-lite.apk.sha256 "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE" && split -b 50M -d blender-lite.apk blender-lite.apk.part- && ls -lh blender-lite.apk.part-*
       - name: Upload artifact APK
         uses: actions/upload-artifact@v4
         with:
           name: blender-lite-apk
           path: |
-            blender-lite.apk
+            blender-lite.apk.part-*
             blender-lite.apk.sha256
           if-no-files-found: error
           retention-days: 7
