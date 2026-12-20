@@ -48,9 +48,27 @@ jobs:
           java-version: '17'
       - name: Android SDK + NDK r30 beta1
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${ANDROID_NDK_VERSION}" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
-          ls "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          set -x
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-} SDK_ROOT=$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort | tail -1)"
+          [ -n "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager || true)"
+          echo "SDKMANAGER=$SDKMANAGER"
+          [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]
+          export ANDROID_HOME="$SDK_ROOT" ANDROID_SDK_ROOT="$SDK_ROOT"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=1 2>/dev/null | grep -E 'ndk;30|build-tools;35|platforms;android-35' || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          NDK_PKG="ndk;${ANDROID_NDK_VERSION%-beta1}"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 "$NDK_PKG" || "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 "ndk;${ANDROID_NDK_VERSION}"
+          ls "$SDK_ROOT/ndk"
+          if [ ! -d "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION" ]; then
+            ln -s "$SDK_ROOT/ndk/${ANDROID_NDK_VERSION%-beta1}" "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION"
+          fi
+          ls "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION"
+          test -f "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
       - name: Cache ccache
         uses: actions/cache@v4
         with:
