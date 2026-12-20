@@ -107,12 +107,65 @@ jobs:
           sha256sum blender-lite.apk | tee blender-lite.apk.sha256
           cp blender-lite.apk blender-lite.apk.sha256 "$GITHUB_WORKSPACE/"
           cd "$GITHUB_WORKSPACE" && split -b 50M -d blender-lite.apk blender-lite.apk.part- && ls -lh blender-lite.apk.part-*
-      - name: Upload artifact APK
+      - name: Upload bagian 00
         uses: actions/upload-artifact@v4
         with:
-          name: blender-lite-apk
-          path: |
-            blender-lite.apk.part-*
-            blender-lite.apk.sha256
-          if-no-files-found: error
+          name: blender-lite-part-00
+          path: blender-lite.apk.part-00
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 01
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-01
+          path: blender-lite.apk.part-01
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 02
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-02
+          path: blender-lite.apk.part-02
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 03
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-03
+          path: blender-lite.apk.part-03
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 04
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-04
+          path: blender-lite.apk.part-04
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 05
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-05
+          path: blender-lite.apk.part-05
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 06
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-06
+          path: blender-lite.apk.part-06
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload bagian 07
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-part-07
+          path: blender-lite.apk.part-07
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload sha256
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-lite-sha256
+          path: blender-lite.apk.sha256
           retention-days: 7
