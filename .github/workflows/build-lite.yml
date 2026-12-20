@@ -67,6 +67,8 @@ jobs:
           fi
           ls "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION"
           test -f "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
+          ln -sfn "$SDK_ROOT" "$HOME/android-sdk"
+          ls "$HOME/android-sdk/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
       - name: Cache ccache
