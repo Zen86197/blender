@@ -1,0 +1,9 @@
+schema_version = "1.0.0"
+id = "live_android"
+version = "0.6.0"
+name = "Live Android"
+tagline = "Mode modeling semudah Prisma di dalam Blender"
+maintainer = "Zen86197"
+type = "add-on"
+license = ["SPDX:GPL-2.0-or-later"]
+blender_version_min = "4.2.0"

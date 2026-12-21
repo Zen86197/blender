@@ -158,9 +158,7 @@ void wm_modifier_wheel_init(wmWindow *win)
 {
   Wheel &wheel = win->runtime->modifier_wheel;
   if (!wheel.initialized) {
-#ifdef __ANDROID__
-    wheel.enabled = true;
-#endif
+/* Live Android: modifier wheel mati secara bawaan, bisa dinyalakan lewat operator toggle. */
     wheel.initialized = true;
     win->runtime->physical_modifiers = win->runtime->eventstate->modifier;
     copy_v2_v2_int(wheel.pointer_xy, win->runtime->eventstate->xy);
