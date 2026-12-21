@@ -3,7 +3,7 @@
 bl_info = {
     "name": "Live Android",
     "author": "Airi untuk Nabil",
-    "version": (0, 6, 0),
+    "version": (0, 7, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > Live Android",
     "description": "Mode modeling semudah Prisma, fitur Blender asli",
@@ -344,6 +344,23 @@ def _header_live(self, context):
     row.operator("live.prisma_penuh", text="LIVE", icon="FULLSCREEN_ENTER")
 
 
+def _masuk_live_otomatis():
+    """Langsung masuk Mode Prisma Penuh saat aplikasi dibuka."""
+    try:
+        win = bpy.context.window
+        if win is None:
+            return 0.5
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                region = next((r for r in area.regions if r.type == "WINDOW"), None)
+                with bpy.context.temp_override(window=win, area=area, region=region):
+                    bpy.ops.live.prisma_penuh("INVOKE_DEFAULT")
+                return None
+    except Exception:
+        pass
+    return None
+
+
 def register():
     try:
         bpy.types.VIEW3D_HT_header.append(_header_live)
@@ -356,6 +373,11 @@ def register():
             pass  # sudah terdaftar (enable ulang)
     if live_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(live_load_post)
+    if not bpy.app.background:
+        try:
+            bpy.app.timers.register(_masuk_live_otomatis, first_interval=1.0, persistent=True)
+        except Exception:
+            pass
 
 
 def unregister():
