@@ -19,8 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download ${{ inputs.run_id }} -D parts
-          mkdir -p x
-          for z in parts/*/*.zip; do unzip -o -q "$z" -d x; done
-          cat x/blender-lite.apk.part-* > live-android.apk
+          find parts -type f | sort
+          cat $(find parts -name 'blender-lite.apk.part-*' | sort) > live-android.apk
           sha256sum live-android.apk
           gh release create ${{ inputs.tag }} live-android.apk --title "Live Android" --notes "Paket terpisah, overlay mati, langsung mode Live."
